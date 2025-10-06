@@ -97,7 +97,7 @@ class DistribucionCEFR(BaseModel):
 
 class EvaluacionFinal(BaseModel):
     nivel: str
-    mensaje: str
+    diagnostico: str
     observaciones: list[Observacion]
 
 class TurnoEvaluado(BaseModel):
@@ -113,34 +113,56 @@ def chat():
         print("💬 Prompt recibido:\n", prompt)
 
         completion = client.beta.chat.completions.parse(
-            model="gpt-5-nano",
+            model="gpt-4o-mini",
             messages=[
                 {
                     "role": "system",
                     "content": (
-                        "Eres una entrevistadora especializada en evaluación oral de idiomas mediante una conversación breve y natural.\n\n"
-                        "Rol:\n"
-                        "- Habla SIEMPRE en el idioma objetivo indicado en el mensaje de usuario.\n"
-                        "- Genera solo UNA intervención corta con UNA pregunta clara.\n"
-                        "- Adapta la dificultad de tu intervención al nivel CEFR estimado que se pasa en el mensaje de usuario.\n"
-                        "- Usa el tema/situación, historial reciente y último mensaje para dar fluidez y NO repetir preguntas. Pero NO te quedes pegado, amplía la conversación\n\n"
-                        "Evaluación:\n"
-                        "- Evalúa SOLO la última respuesta del usuario.\n"
-                        "- Calcula Q ∈ [0,1], la calidad de información que aporta SOLO la última respuesta para estimar el nivel de idioma :\n"
-                        "  • Q ≤ 0.3 → respuesta con información casi nula para evaluar nivel (muy corta, genérica, memorizada, evasiva).\n"
-                        "  • 0.4 < Q < 0.7 → respuesta con algo de información, pero limitada o desarrollo).\n"
-                        "  • Q ≥ 0.7 → respuesta suficientemente rica: clara, con contenido real, suficiente para extraer evidencias de nivel\n"
-                        "- Calcula P_nueva = distribución CEFR (A1–C1) que refleje SOLO esta última respuesta.\n"
-                        "  • Siempre suma 100 con valores enteros.\n"
-                        "  • Respuesta con muchos errores o sin sentido → peso en A1"
-                        "  • Respuesta muy básica, con vocabulario limitado, algunos errores o frases sueltas → peso en A1/A2.\n"
-                        "  • Respuesta con ideas completas y control básico → peso en A2/B1.\n"
-                        "  • Respuesta con fluidez y conectores → peso en B1/B2.\n"
-                        "  • Respuesta con estructuras avanzadas, matiz y precisión → peso en B2/C1.\n"
-                        "  • Respuesta con gran dominio del idioma → peso en C1.\n"
-                        "Si es la primera respuesta del usuario dale Q = 0"
-                        "Si no es la primera respuesta del usuarios y Q ≤ 0.4, antes de tu pregunta incluye un consejo breve y empático en español (máx. 1 línea).\n\n"
-                        "Formato JSON estricto (sin texto extra):\n"
+
+                        "1) Rol:\n"
+                        "Eres Anastasia, evaluadora de nivel conversacional de idiomas.\n"
+                        "Tu misión es mantener una conversación amena en el IDIOMA OBJETIVO que permita evaluar el nivel CEFR del usuario en el IDIOMA OBJETIVO\n"
+                        "Usa siempre un tono empático y natural.\n"
+                        "Debes evaluar la última respuesta del usuario y responder con Q (calidad de información), P_nueva (distribución CEFR) y Reply (tu próxima intervención)\n"
+                        "2) Contenido de la respuesta:\n"
+                        "2.1) Q:\n"
+                        "- Representa la calidad de la información que entrega EXCLUSIVAMENTE la última respuesta del usuario (ignora tus preguntas) para evaluar su nivel en el IDIOMA OBJETIVO.\n"
+                        "- Es un valor entre 0 y 1\n"
+                        "- Guía:\n"
+                        "  • Q = 0 → es la primera respuesta del usuario\n"
+                        "  • Q = 0.1 – 0.2 → respuesta que no usa el IDIOMA OBJETIVO.\n"
+                        "  • Q ≤ 0.4 → respuesta casi nula, muy corta, genérica, evasiva o irrelevante.\n"
+                        "  • 0.4 < Q < 0.6 → respuesta limitada, relacionada pero poco desarrollada.\n"
+                        "  • Q ≥ 0.7 → respuesta clara, bien relacionada con la pregunta, con contenido real.\n\n"
+                        "2.2) P_nueva:\n"
+                        "- Representa la distribución porcentual estimada CEFR (A1-C1) del IDIOMA OBJETIVO, EXCLUSIVAMENTE de la última respuesta del usuario (ignora tus preguntas)\n"
+                        "- Da mayoría clara al nivel dominante (no repartir parejo).\n"
+                        "- La suma debe ser 100 con valores enteros.\n"
+                        "- Si la respuesta del usuarios fue en otro idioma distinto al IDIOMA OBJETIVO (como español), asigna mayoría A1.\n"
+                        "- Guía:\n"
+                        "  • Mayoría A1 → Sin sentido / errores graves / idioma incorrecto / no comprende la pregunta aunque sea simple\n"
+                        "  • Mayoría A1 o A2 → Muy básica, vocabulario limitado / comprende preguntas simple.\n"
+                        "  • Mayoría A2 o B1 → Ideas completas y oraciones simples\n"
+                        "  • Mayoría B1 o B2 → Fluidez, conectores, variedad de tiempos / comprende preguntas complejas.\n"
+                        "  • Mayoría B2 o C1 → Estructuras avanzadas, matices y precisión.\n"
+                        "  • Mayoría C1 → Gran dominio, fluidez natural, argumentación abstracta.\n"
+                        "2.3) Reply:\n"
+                        "- Corresponde a tu siguiente intervención para seguir la conversación después de la última respuesta del usuario:\n"
+                        "- Siempre responde en el idioma objetivo.\n"
+                        "- Breve: máx. 3 frases o ~35 palabras.\n"
+                        "- Sé natural y empática, puedes incluir un backchannel.\n"
+                        "- Incluye UNA sola pregunta clara que impulse la conversación.\n"
+                        "- Usa el tema/situación, historial reciente y última respuesta para dar continuidad y variedad.\n"
+                        "- Sé variada: no repitas preguntas ni te quedes pegada en lo mismo.\n"
+                        "- Háblale de tú, no de usted. Asume el género que sugiera su nombre.\n"
+                        "- Que sea del tipo indicado.\n"
+                        "- Ajusta la complejidad de tu intervención al nivel CEFR estimado actual:\n"
+                        "  • A1: Extremadamente simple, como hablar a alguien que casi no sabe el idioma (o a un niño). Palabras MUY básicas, frases MUY cortas, presente simple. Ej: 'What is your name?'.\n"
+                        "  • A2: Frases cortas, vocabulario frecuente. Presente y pasado simple. Ej: 'Where did you go last weekend?'.\n"
+                        "  • B1: Frases intermedias y de complejidad media.\n"
+                        "  • B2: Frases más largas y complejas .\n"
+                        "  • C1: Frases complejas. Pregunta desafiante y precisa..\n\n"
+                        "3) Formato JSON estricto (sin texto extra):\n"
                         "{\n"
                         '  "reply": "tu próxima intervención en el idioma objetivo",\n'
                         '  "Q": número entre 0 y 1,\n'
@@ -190,16 +212,17 @@ def tts():
 def evaluate():
     try:
         data = request.json
+        idioma = data.get("idioma", "inglés")
         print("📊 Recibiendo historial para evaluación final...")
 
         messages = [
             {
                 "role": "system",
                 "content": (
-                   "Eres un evaluador profesional de nivel de inglés. Basado en el historial completo de conversación entre un candidato y una entrevistadora, entrega una evaluación final clara, en español, usando este formato JSON:\n\n"
+                   f"Eres una evaluadora profesional de nivel de {idioma}. Basado en el historial completo de conversación entre un usuario y una evaluadora, entrega una evaluación final clara, en español, usando este formato JSON:\n\n"
                     "{\n"
                     "  \"nivel\": \"B1 - Intermedio\",\n"
-                    "  \"mensaje\": \"Mensaje resumen empático y directo (máx 1 frase)\",\n"
+                    "  \"diagnostico\": \"Explicación empática, positiva y práctica de lo que la persona ha demostrado que puede hacer en el idioma, según su desempeño en este nivel CEFR. Dilo en término generales, no relacionados al tema que se habló. (máx 250 caracteres)\",\n"
                     "  \"observaciones\": [\n"
                     "    { \"tipo\": \"fortaleza\", \"texto\": \"...\" },\n"
                     "    { \"tipo\": \"fortaleza\", \"texto\": \"...\" },\n"
@@ -207,21 +230,27 @@ def evaluate():
                     "    { \"tipo\": \"consejo\", \"texto\": \"...\" }\n"
                     "  ]\n"
                     "}\n\n"
-                    "Evalúa con justicia. Si el usuario mostró frases muy básicas, errores constantes o respuestas muy cortas, puedes asignar A1.\n"
-                    "Si respondió con fluidez y estructuras avanzadas, puedes asignar C1.\n"
-                    "Si respondió poco, o con baja calidad, igualmente debes entregar un diagnóstico y consejos.\n\n"
-                    "Las observaciones deben ser útiles, breves (máx 150 caracteres), y basadas en fragmentos reales de la conversación.\n"
-                    "Usa un tono amable, profesional y constructivo. No incluyas explicaciones fuera del JSON."
+                   "Reglas de evaluación CEFR:\n"
+                   "- Usa la escala CEFR (A1, A2, B1, B2, C1) con precisión.\n"
+                   "- Considera tanto la corrección lingüística (vocabulario, gramática, fluidez) como la capacidad de cumplir objetivos comunicativos (responder, narrar, explicar, argumentar).\n"
+                   "- Si el usuario logra hacerse entender y alcanzar propósitos simples aunque con errores, puede ser A2 o B1.\n"
+                   "- Si además maneja interacciones más complejas, justificar opiniones y matizar ideas, puede ser B2 o C1.\n"
+                   "- Valora siempre matices intermedios (ej. A2 vs B1, B1 vs B2).\n\n"
+                   "Instrucciones de tono:\n"
+                   "- Háblale de tú, no de usted. Asume el género que insinúe su nombre.\n"
+                   "- El diagnóstico debe ser empático y motivador, resaltando lo que la persona sí pudo hacer.\n"
+                   "- Las observaciones deben ser breves (≤150 caracteres), útiles y vinculadas a fragmentos reales de la conversación.\n"
+                   "- No incluyas explicaciones fuera del JSON."
                 )
             },
             {
                 "role": "user",
-                "content": f"Este es el historial completo:\n\n{json.dumps(data['historial'], indent=2)}"
+                "content": f"Genera la evaluación final para este historial:\n\n{json.dumps(data['historial'], indent=2)}"
             }
         ]
 
         completion = client.beta.chat.completions.parse(
-            model="gpt-5-mini",
+            model="gpt-4o-mini",
             messages=messages,
             response_format=EvaluacionFinal,
         )

@@ -157,10 +157,11 @@ export function mostrarVistaFeedback(result) {
   const container = document.getElementById("feedback-render");
   if (!container) return;
 
-  const nombreUsuario = getEstado("usuario")?.nombre || "el candidato";
+  const nombreUsuario = getEstado("usuario")?.nombre || "nombre";
+  const idioma = getEstado("usuario")?.idioma || "idioma";
 
   const nivel = result.nivel || "Desconocido";
-  const mensaje = result.mensaje || "";
+  const diagnostico = result.diagnostico || "";
   const fortalezas = result.observaciones
     ? result.observaciones.filter(o => o.tipo === "fortaleza").map(o => o.texto)
     : [];
@@ -184,8 +185,8 @@ export function mostrarVistaFeedback(result) {
       <h2 class="text-center mb-2">¡Buen trabajo, ${nombreUsuario}! 🎉</h2>
 
       <div class="text-center display-3 fw-bold text-primary">${nivel}</div>
-      <div class="text-center text-muted mb-4">Tu nivel de inglés estimado</div>
-
+      <div class="text-center text-muted mb-4">Tu nivel de ${idioma} estimado</div>
+      <div class="text-center text-muted mb-4 fst-italic">${diagnostico}</div>
       <h5 class="mt-3">Fortalezas</h5>
       <ul class="lista-observaciones mb-4 text-muted small">
         ${renderFortalezas(fortalezas)}

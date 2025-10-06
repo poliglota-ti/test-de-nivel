@@ -129,9 +129,13 @@ function evaluarYProcesarRespuestaDelBot(data, perfilUsuario, historialConversac
 
   historialEvaluacion.push({ P_nueva, Q }); // 👈 nuevo registro
 
-  if (Q >= 0.5) {
+  // Determina umbral de utilidad adaptado a niveles bajos
+  const nivelDominanteActual = obtenerNivelDominante(P_actual);
+  const umbralUtil = (nivelDominanteActual === "A1" || nivelDominanteActual === "A2") ? 0.3 : 0.5;
+
+  if (Q >= umbralUtil) {
     turnosUtiles++;
-    logDev("✅ Turno útil registrado. Total:", turnosUtiles);
+    logDev("✅ Turno útil registrado (umbral " + umbralUtil + "). Total:", turnosUtiles);
   }
 
   const progreso = evaluarProgreso(turnosUtiles);
@@ -181,7 +185,11 @@ function cerrarTestYDarFeedback(perfilUsuario, historialConversacion) {
       fetch(apiUrl("/evaluate"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ historial: historialConversacion, evaluacion_cruda: historialEvaluacion})
+        body: JSON.stringify({
+          historial: historialConversacion,
+          evaluacion_cruda: historialEvaluacion,
+          idioma: perfilUsuario.idioma
+        })
       })
         .then(res => res.json())
         .then(result => {
@@ -205,8 +213,13 @@ function cerrarTestYDarFeedback(perfilUsuario, historialConversacion) {
 // =======================
 
 function actualizarBarraDeProgreso(progreso) {
-  document.getElementById("barra-feedback").style.width = `${progreso}%`;
-  document.getElementById("texto-feedback").textContent = `${progreso}%`;
+  const prev = parseInt(localStorage.getItem("progressMax") || "0", 10);
+  const stable = Math.max(prev, Math.min(100, Math.round(progreso)));
+
+  localStorage.setItem("progressMax", String(stable));
+
+  document.getElementById("barra-feedback").style.width = `${stable}%`;
+  document.getElementById("texto-feedback").textContent = `${stable}%`;
 }
 
 // =======================
@@ -214,11 +227,11 @@ function actualizarBarraDeProgreso(progreso) {
 // =======================
 
 function obtenerMensajeSaludo(usuario) {
-  return `Hola ${usuario.nombre}, te doy la bienvenida. Vamos a conversar en ${usuario.idioma} sobre "${usuario.situacion}" para estimar tu nivel de idioma. ¿Listo para empezar?`;
+  return `Hola ${usuario.nombre}, te doy la bienvenida. Vamos a conversar en ${usuario.idioma} sobre "${usuario.situacion}" para estimar tu nivel. Será una conversación natural. Cuando veas el círculo verde palpitando ya puedes hablar. La grabación se detendrá automáticamente cuando termines de hablar o cuando superes 30 segundos. ¿Todo listo para empezar?`;
 }
 
 function obtenerMensajeCierre(usuario) {
-  return `Thank you, ${usuario.nombre}. I have enough information to give you feedback on your English level. Let me analyze your performance.`;
+  return `Gracias, ${usuario.nombre}. Ya tengo suficiente información para darte feedback sobre tu nivel de ${usuario.idioma}. Déjame analizarla`;
 }
 
 export function construirPromptDelBot(perfilUsuario, historialConversacion, mensajeDelUsuario, tipo) {
@@ -237,17 +250,18 @@ export function construirPromptDelBot(perfilUsuario, historialConversacion, mens
 
   return `
   [Parámetros del turno]
-  - Idioma objetivo para hablar y preguntar: ${idioma}
+  - Idioma objetivo a evaluar: ${idioma}
   - Idioma nativo del usuario: español
   - Tema / situación: "${situacion}"
-  - Nivel CEFR estimado actual: ${nivelTarget}
+  - Nivel CEFR estimado actual (del idioma objetivo): ${nivelTarget}
   - Tipo de intervención solicitada: "${tipo}" (${tipoInfo.descripcion}) ${tipoInfo.ejemplo ? `- Ejemplo: "${tipoInfo.ejemplo}"` : ""}
 
   [Objetivo]
-  Genera una sola intervención conversacional que:
+  Genera una intervención conversacional que:
   1) sea del tipo indicado,
   2) esté adaptada al nivel indicado,
   3) fomente una respuesta útil para evaluar.
+  4) Sea natural, fluida, empática y variada.
 
 
   [Contexto]
@@ -267,4 +281,5 @@ export function limpiarMemoriaLocal() {
   localStorage.removeItem("usuario");
   localStorage.removeItem("evaluacionFinal");
   localStorage.removeItem("feedbackResultado");
+  localStorage.removeItem("progressMax");
 }

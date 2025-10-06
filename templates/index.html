@@ -182,33 +182,46 @@
 
           <!-- Paso 6: Instrucciones (5) -->
           <div id="paso-6" class="d-none flex-column h-100 p-4">
-            <h2 class="mb-3 text-center">¿Estás listo para comenzar?</h2>
+            <h2 class="mb-3 text-center">Antes de comenzar...</h2>
             <div class="mb-4">
+              <div class="d-flex align-items-center mb-3">
+                <i class="fas fa-headset icono-instruccion"></i>
+                <div class="ms-2">
+                  <strong>Prepárate para escuchar y hablar</strong><br>
+                  <span class="text-muted">El test es conversacional; asegúrate de tener micrófono y parlantes (o audífonos).</span>
+                </div>
+              </div>
+
+              <!-- NUEVO bloque: aviso de micrófono -->
+              <div class="d-flex align-items-center mb-3">
+                <i class="fas fa-microphone icono-instruccion"></i>
+                <div class="ms-2">
+                  <strong>Activa tu micrófono</strong><br>
+                  <span class="text-muted">
+                    Al continuar, tu navegador podría pedir permiso para usar el micrófono. Solo se usa durante el test.
+                  </span>
+                </div>
+              </div>
+
               <div class="d-flex align-items-center mb-3">
                 <i class="fas fa-comments icono-instruccion"></i>
                 <div class="ms-2">
-                  <strong>Conversa libremente</strong><br>
-                  <span class="text-muted">Responde con naturalidad sobre el tema que elegiste.</span>
-                </div>
-              </div>
-              <div class="d-flex align-items-center mb-3">
-                <i class="fas fa-lightbulb icono-instruccion"></i>
-                <div class="ms-2">
-                  <strong>Desarrolla tus ideas</strong><br>
-                  <span class="text-muted">Explica, da ejemplos, exprésate con más que una frase.</span>
-                </div>
-              </div>
-              <div class="d-flex align-items-center">
-                <i class="fas fa-wand-magic-sparkles icono-instruccion"></i>
-                <div class="ms-2">
-                  <strong>Deja que el test se ajuste a ti</strong><br>
-                  <span class="text-muted">La IA adapta sus preguntas a tu nivel y estilo.</span>
+                  <strong>Responde con tranquilidad</strong><br>
+                  <span class="text-muted">Tendrás hasta 30 segundos para responder cada pregunta. La IA se adaptará a tu nivel a medida que hables</span>
                 </div>
               </div>
             </div>
+
+            <!-- NUEVO: tip si el permiso está bloqueado -->
+            <div id="permiso-tip" class="text-muted small d-none">
+              El acceso al micrófono está bloqueado. Habilítalo desde el candado de la barra de direcciones y vuelve a intentar.
+            </div>
+
             <div class="d-flex justify-content-between mt-auto">
               <button id="btn-atras-a-paso-5" class="btn btn-secondary">Atrás</button>
-              <button id="btn-comenzar-test" class="btn btn-success">Comenzar test</button>
+              <button id="btn-comenzar-test" class="btn btn-success">
+                Dar permiso y comenzar
+              </button>
             </div>
           </div>
 
@@ -272,7 +285,8 @@
           <div id="paso-9" class="d-none flex-column align-items-center">
             <div id="feedback-render" class="w-100"></div>
             <div class="text-center mt-4">
-              <button class="btn btn-primary" id="btn-try-again">Volver a comenzar</button>
+              <button class="btn btn-primary" id="btn-improve-now">Quiero mejorar mi idioma ahora</button>
+              <button class="btn" id="btn-try-again">Volver a empezar</button>
             </div>
           </div>
 

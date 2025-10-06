@@ -49,7 +49,7 @@ window.onload = () => {
   if (usuarioGuardado && historialGuardado) {
     const usuarioParsed = JSON.parse(usuarioGuardado);
     setEstado("usuario", usuarioParsed);
-    mostrarPaso(8);
+    mostrarPaso(7);
     iniciarChat();
   }
 };
@@ -139,17 +139,43 @@ function configurarBotonesUI() {
 
   //Paso 6: Instrucciones
   document.getElementById("btn-atras-a-paso-5").onclick = () => mostrarPaso(5);
-  document.getElementById("btn-comenzar-test").onclick = () => {
+  document.getElementById("btn-comenzar-test").onclick = async () => {
     const { nombre, idioma, situacion, nivel } = getEstado("usuario");
-
     if (!nombre || !idioma || !situacion || !nivel) {
       alert("Falta completar uno o más pasos anteriores.");
       return;
     }
 
-    mostrarPaso(7);
-    iniciarChat();
+    // Oculta posibles mensajes anteriores
+    const tip = document.getElementById("permiso-tip");
+    if (tip) tip.classList.add("d-none");
+
+    // 1) Revisa estado del permiso
+    const estado = await verificarPermisoMicrofono();
+
+    if (estado === "granted") {
+      // Ya había permiso → directo al chat
+      mostrarPaso(7);
+      iniciarChat();
+      return;
+    }
+
+    if (estado === "denied") {
+      // Bloqueado → mostrar tip y no avanzar
+      if (tip) tip.classList.remove("d-none");
+      return;
+    }
+
+    // "prompt" o "unknown": dispara el prompt del navegador
+    const ok = await pedirPermisoMicrofono();
+    if (ok) {
+      mostrarPaso(7);
+      iniciarChat();
+    } else {
+      if (tip) tip.classList.remove("d-none");
+    }
   };
+
 
   document.getElementById("form-contacto").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -213,8 +239,8 @@ function configurarBotonesUI() {
     modal.show();
   };
   document.getElementById("btnConfirmarTerminar").onclick = () => resetApp();
-  //document.getElementById("btn-try-again").onclick = () => resetApp();
-  document.getElementById("btn-try-again").onclick = () => {
+  document.getElementById("btn-try-again").onclick = () => resetApp();
+  document.getElementById("btn-improve-now").onclick = () => {
     window.location.href = "https://www.poliglota.org/?utm_medium=referral&utm_source=testdenivelai";
   };
 }
@@ -370,6 +396,7 @@ function resetApp() {
   localStorage.removeItem("feedbackResultado");
   localStorage.removeItem("historial");
   localStorage.removeItem("usuario");
+  localStorage.removeItem("progressMax");
   location.reload();
 }
 
@@ -426,6 +453,30 @@ function detectarCompatibilidadGrabacion() {
     }).catch(() => {
       warnDev("No se pudo verificar el permiso del micrófono.");
     });
+  }
+}
+
+async function verificarPermisoMicrofono() {
+  if (navigator.permissions && navigator.permissions.query) {
+    try {
+      const status = await navigator.permissions.query({ name: "microphone" });
+      return status.state; // "granted" | "denied" | "prompt"
+    } catch {
+      return "unknown"; // Safari iOS u otros
+    }
+  }
+  return "unknown";
+}
+
+async function pedirPermisoMicrofono() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    // cerrar inmediatamente las pistas; solo necesitamos el permiso
+    stream.getTracks().forEach(t => t.stop());
+    return true;
+  } catch (err) {
+    console.warn("❌ Permiso de micrófono denegado o error:", err);
+    return false;
   }
 }
 

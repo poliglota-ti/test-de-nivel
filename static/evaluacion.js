@@ -103,32 +103,34 @@ export function deberiaFinalizarTest(P_actual, historialQ, turnosUtiles) {
   const nivelDominante = obtenerNivelDominante(P_actual);
   const probDominante = P_actual[nivelDominante];
 
+  const esNivelBajo = (nivelDominante === "A1" || nivelDominante === "A2");
+  const umbralUtil = esNivelBajo ? 0.3 : 0.5;
+
   const consecutivasBajas = contarRespuestasBajasConsecutivas(historialQ);
   const muyBajas = historialQ.filter(q => q < 0.2).length;
-  const utiles = historialQ.filter(q => q >= 0.5).length;
+  const utiles = historialQ.filter(q => q >= umbralUtil).length;
   const total = historialQ.length;
 
-  const esNivelBajo = nivelDominante === "A1" || nivelDominante === "A2";
-  const confianzaAlta = probDominante >= 85;
+  const confianzaAlta = probDominante >= (esNivelBajo ? 80 : 70);
 
-  // 🔒 Nunca cortar antes de 4 turnos útiles
-  if (turnosUtiles < 4) return false;
+  // 🔒 Evidencia mínima antes de permitir corte
+  if ((esNivelBajo && turnosUtiles < 3) || (!esNivelBajo && turnosUtiles < 4)) return false;
 
-  // 🛑 Corte por nivel dominante claro en usuarios bajos con evidencia suficiente
-  if (utiles >= 4 && total >= 6 && esNivelBajo && confianzaAlta) return true;
+  // 🛑 Corte temprano claro en niveles bajos
+  if (esNivelBajo && utiles >= 3 && total >= 5 && confianzaAlta) return true;
 
-  // 🛑 Corte general por confianza alta (normal)
+  // 🛑 Corte general por confianza alta (niveles B+)
   if (!esNivelBajo && probDominante >= 70 && turnosUtiles >= 4) return true;
 
-  // 🛑 Corte por patrón errático: muchas respuestas, pocas útiles
-  const ratioUtiles = utiles / total;
+  // 🛑 Patrón errático: muchas respuestas, pocas útiles
+  const ratioUtiles = total ? (utiles / total) : 0;
   if (total >= 8 && ratioUtiles < 0.3) return true;
 
-  // 🛑 Corte por bajo rendimiento
+  // 🛑 Bajo rendimiento
   if (muyBajas >= 6 && total >= 7) return true;
   if (consecutivasBajas >= 5) return true;
 
-  // 🛑 Corte por máximo absoluto
+  // 🛑 Máximo absoluto
   if (turnosUtiles >= 6) return true;
 
   return false;
